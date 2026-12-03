@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:995780dedb6eddb99139e1dd23c763112054032f9ca045481fd0d2c7409e2f42",
+  "bluefile_b3": "b3:f082bb077719764bd07b26d00fc7b3a2b8a1082158d364f41e8e54477955b61c",
   "manifest": {
     "schema": 1,
     "name": "bidama-bunsho",
@@ -19,7 +19,8 @@
         "inputs": [
           "bidamas",
           "heni"
-        ]
+        ],
+        "stage": "ci"
       }
     },
     "apps": {},
