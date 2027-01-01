@@ -34,5 +34,23 @@
     "file": "bunsho.b",
     "find": "              \"#{base}-#{to_s(seen)}\"\n",
     "replace": "              base\n"
+  },
+  {
+    "name": "an emoji stays in an address",
+    "file": "bunsho.b",
+    "find": " or\n      b[0] == 240 and b[1] == 159",
+    "replace": ""
+  },
+  {
+    "name": "a letter among the signs is dropped from an address",
+    "file": "bunsho.b",
+    "find": "  block and not contains?(letters_among_signs, c)\n",
+    "replace": "  block\n"
+  },
+  {
+    "name": "an arrow or a shape stays in an address",
+    "file": "bunsho.b",
+    "find": "    b[1] < 176 and b[1] != 131\n",
+    "replace": "    b[1] < 129\n"
   }
 ]

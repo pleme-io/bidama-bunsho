@@ -12,7 +12,7 @@ use("moji", %i[is_alnum repeated text_of])
 
 use(
   "retsu",
-  %i[concat_lists find_first first flat_map last push rest take_while]
+  %i[concat_lists find_first first flat_map last push reject rest take_while]
 )
 
 @doc """
@@ -1066,12 +1066,52 @@ def plain_text(nodes)
 end
 
 @doc """
-anchor_of: The anchor GitHub gives a heading's text: lower case, spaces as hyphens, ASCII punctuation and common symbols dropped, letters of every script kept.
+letters_among_signs: The letters, numerals and marks that stand in the blocks of signs: an address keeps them.
+
+    contains?(letters_among_signs, "ℝ") #=> true
+"""
+def letters_among_signs()
+  join(
+    %w[
+      ªµº‿⁀⁔ⁱⁿₐₑₒₓₔₕₖₗₘₙₚₛₜ
+      ℂℇℊℋℌℍℎℏℐℑℒℓℕℙℚℛℜℝℤΩℨKÅℬℭℯℰℱℲℳℴℵℶℷℸℹℼℽℾℿⅅⅆⅇⅈⅉⅎ
+      ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫⅬⅭⅮⅯⅰⅱⅲⅳⅴⅵⅶⅷⅸⅹⅺⅻⅼⅽⅾⅿↀↁↂↃↄↅↆↇↈ
+      ⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩ
+      々〆〇〡〢〣〤〥〦〧〨〩〱〲〳〴〵〸〹〺〻〼🅰🅱🅾🅿
+    ],
+    ""
+  )
+end
+
+@doc """
+sign?: Whether one character is a sign, not a letter, a numeral or a mark: punctuation, an arrow, a shape, an emoji. Told from the first two bytes, which name the block it stands in.
+
+    map(sign?, ["→", "◐", "🔴", "é", "漢", "-"]) #=> [true, true, true, false, false, true]
+"""
+def sign?(c)
+  b = text_bytes(c)
+  block = if length(b) == 1
+    not is_alnum(c)
+  elsif b[0] == 195
+    contains?("×÷", c)
+  elsif b[0] == 226
+    b[1] < 176 and b[1] != 131
+  elsif b[0] == 239
+    contains?("！＂＃＄％＆＇（）＊＋，－．／：；＜＝＞？＠［＼］＾｀｛｜｝～｡｢｣､･", c)
+  else
+    b[0] == 194 or
+      b[0] == 227 and (b[1] == 128 or c == "・") or
+      b[0] == 240 and b[1] == 159
+  end
+  block and not contains?(letters_among_signs, c)
+end
+
+@doc """
+anchor_of: The anchor GitHub gives a heading's text: lower case, spaces as hyphens, signs dropped, letters of every script kept.
 
     anchor_of("2. Install `blue` — fast") #=> "2-install-blue--fast"
 """
 def anchor_of(text)
-  dropped_symbols = "—–→←↑↓↔⇒§·…“”‘’«»×✓✗•©®™°±÷¶†‡★☆"
   join(
     map(
       fn(c)
@@ -1081,14 +1121,8 @@ def anchor_of(text)
           c
         end
       end,
-      filter(
-        fn(c)
-          if length(text_bytes(c)) > 1
-            not contains?(dropped_symbols, c)
-          else
-            is_alnum(c) or c == " " or c == "-" or c == "_"
-          end
-        end,
+      reject(
+        (c) -> sign?(c) and not contains?(" -_", c),
         chars(downcase(trim(text)))
       )
     ),
@@ -2605,6 +2639,16 @@ test "repeated headings take numbered anchors as GitHub gives them"
   t = parse(join_lines(["# Run", "## Run", "# Run `it` — now"]))
   assert map((h) -> h[:anchor], extract(t, :heading)) ==
     %w[run run-1 run-it--now]
+end
+
+test "an address drops every sign and keeps every letter, as GitHub does"
+  assert anchor_of("D1. Resize (1.27+) ◐") == "d1-resize-127-"
+  assert anchor_of("🔴 Red ✅ green 🆕") == "-red--green-"
+  assert anchor_of("a · b → c ① ² ½ ≤") == "a--b--c----"
+  assert anchor_of("「設計」、窓・戸（まど）：々") == "設計窓戸まど々"
+  assert anchor_of("É ß ñ ª º µ × ÷") == "é-ß-ñ-ª-º-µ--"
+  assert anchor_of("ℝ xₙ Ⅳ Ⓐ") == downcase("ℝ-xₙ-ⅳ-ⓐ")
+  assert anchor_of("snake_case a-b") == "snake_case-a-b"
 end
 
 test "links are found in tables and lists, with the line they start on"

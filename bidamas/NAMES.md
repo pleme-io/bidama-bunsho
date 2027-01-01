@@ -1,3 +1,9 @@
+---
+kind: reference
+lists: bidamas/*/
+checked: 2027-01-01
+---
+
 # The bidama name ledger
 
 Every bidama and level in this repository has a row here, carried from pleme-io/blue's `bidamas/NAMES.md` when the bidama moved.

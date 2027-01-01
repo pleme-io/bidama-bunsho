@@ -1,4 +1,4 @@
-package("bunsho", "0.1.0")
+package("bunsho", "0.1.1")
 tier(:toolchain)
 needs("fairu", "^0.1")
 needs("kazu", "^0.1")
